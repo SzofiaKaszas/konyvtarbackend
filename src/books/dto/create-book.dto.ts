@@ -1,29 +1,18 @@
-import { IsDate, IsInt, IsNotEmpty, IsPositive, IsString } from "class-validator";
+import { IsDefined, IsInt, IsPositive, IsString } from "class-validator";
 
 export class CreateBookDto {
-  @IsNotEmpty()
+  //class-validator needed by task no more validation needed
+  @IsDefined()
   @IsString()
   title : string;
-
-  @IsNotEmpty()
+  @IsDefined()
   @IsString()
   author : string;
-
-  @IsNotEmpty()
+  @IsDefined()
   @IsInt()
-  @IsPositive()
   publish_year : number;
-
-  @IsNotEmpty()
+  @IsDefined()
   @IsInt()
   @IsPositive()
   page_count : number;
-
-  @IsNotEmpty()
-  @IsDate()
-  created_at : Date;
-
-  @IsNotEmpty()
-  @IsDate()
-  updated_at : Date;
 }

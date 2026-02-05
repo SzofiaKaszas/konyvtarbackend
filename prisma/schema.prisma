@@ -6,27 +6,30 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url      = env("DATABASE_URL")
+  url      = env("DATABASE_URL") //create env
 }
 
+//npx prisma db pull
 model books {
-  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id           Int    @id @default(autoincrement()) //change to Int
   title        String    @db.VarChar(255)
   author       String    @db.VarChar(255)
   publish_year Int
   page_count   Int
-  created_at   DateTime? @db.Timestamp(0)
-  updated_at   DateTime? @db.Timestamp(0)
+  created_at   DateTime? @db.Timestamp(0) @default(now()) //added default
+  updated_at   DateTime? @db.Timestamp(0) @updatedAt //added updatedAt
 
   renter rentals[]
 }
 
+//made based on the task
 model rentals{
   id Int @id @default(autoincrement())
-  book_id BigInt @db.UnsignedBigInt
+  book_id Int //foreign key
 
   start_date DateTime
   end_date DateTime
 
   rentedBook books @relation(fields: [book_id], references: [id])
 }
+//npx primsa db push

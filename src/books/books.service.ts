@@ -1,30 +1,54 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBookDto } from './dto/create-book.dto';
-import { UpdateBookDto } from './dto/update-book.dto';
 import { PrismaService } from 'src/prisma.service';
-import { RentDto } from './dto/rent.dto';
 
 @Injectable()
 export class BooksService {
-  constructor (private readonly db : PrismaService){}
+  async rent(id: number) {
+    const book = await this.db.books.findUnique({
+      where: {id}
+    })
 
-  addRent(rentDto: RentDto, id : number){
-    return this.db.books.update({
-      where: {id},
+    if(book === null){
+      throw new NotFoundException("Nincs ilyen könyv")
+    }
+
+    const now = new Date();
+    const rent = await this.db.rentals.findFirst({
+      where: {
+        start_date: {
+          lt: now, //smaller then now
+        },
+        end_date: {
+          gt: now, //bigger then now
+        },
+        book_id: id,
+      }
+    })
+
+    if(rent !== null){
+      throw new ConflictException("Már valaki kölcsönzi a könyvet")
+    }
+
+    const end_date = new Date();
+    end_date.setDate(end_date.getDate() + 7);
+
+    return await this.db.rentals.create({
       data: {
-        renter: {
-          create: {
-            start_date: new Date(rentDto.start_date),
-            end_date: new Date(rentDto.end_date)
-          }
+        book_id: id,
+        start_date: now,
+        end_date: end_date,
+        rentedBook: {
+          connect: {id: id}
         }
       }
     })
   }
-
+  constructor (private readonly db : PrismaService){} //add constructor
   create(createBookDto: CreateBookDto) {
     return this.db.books.create({
       data: createBookDto
@@ -33,26 +57,10 @@ export class BooksService {
 
   findAll() {
     return this.db.books.findMany({
-      omit: {created_at: true, updated_at: true}
-    });
-  }
-
-  findOne(id: number) {
-    return this.db.books.findUniqueOrThrow({
-      where: {id}
-    });
-  }
-
-  update(id: number, updateBookDto: UpdateBookDto) {
-    return this.db.books.update({
-      where: {id},
-      data: updateBookDto
-    });
-  }
-
-  remove(id: number) {
-    return this.db.books.delete({
-      where: {id}
+      omit: { //dont forget to omit whats not needed
+        created_at: true,
+        updated_at: true,
+      }
     });
   }
 }
